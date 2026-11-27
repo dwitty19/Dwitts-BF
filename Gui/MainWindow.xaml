@@ -1,0 +1,194 @@
+<Window x:Class="RbxMultiGui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RbxMulti" Width="1100" Height="900" MinWidth="900" MinHeight="680"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13" WindowStartupLocation="CenterScreen">
+  <Grid Margin="22,18,22,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="130"/>
+    </Grid.RowDefinitions>
+
+    <!-- Header -->
+    <DockPanel Grid.Row="0" Margin="0,0,0,14">
+      <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <TextBlock x:Name="CountText" Text="0 running" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+        <TextBlock x:Name="MutexText" Text="" FontSize="11" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"/>
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="RbxMulti" FontSize="26" FontWeight="Bold"/>
+        <TextBlock Text="launch and watch several Roblox accounts at once" Foreground="{StaticResource MutedBrush}"/>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- Mutex warning -->
+    <Border x:Name="Banner" Grid.Row="1" Visibility="Collapsed" Margin="0,0,0,12" Padding="14,10"
+            CornerRadius="10" Background="#2A1A1D" BorderBrush="{StaticResource BadBrush}" BorderThickness="1">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Retry" Style="{StaticResource DangerBtn}" Click="Retry_Click" Padding="14,6"/>
+        <TextBlock Foreground="{StaticResource BadBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
+                   Text="Roblox is already running, so the multi-instance lock could not be taken. Close every Roblox window (or run: taskkill /F /IM RobloxPlayerBeta.exe), then press Retry. Launching is disabled until then."/>
+      </DockPanel>
+    </Border>
+
+    <!-- Settings -->
+    <Border Grid.Row="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}"
+            BorderThickness="1" CornerRadius="12" Padding="16,14" Margin="0,0,0,12">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="190"/>
+          <ColumnDefinition Width="90"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,10">
+          <TextBlock Text="PLACE ID" Style="{StaticResource FieldLabel}"/>
+          <TextBox x:Name="PlaceBox"/>
+        </StackPanel>
+        <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,10,10">
+          <TextBlock Text="STAGGER (S)" Style="{StaticResource FieldLabel}"/>
+          <TextBox x:Name="StaggerBox"/>
+        </StackPanel>
+        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,10,10">
+          <TextBlock Text="ROBLOX CLIENT (RobloxPlayerBeta.exe)" Style="{StaticResource FieldLabel}"/>
+          <TextBox x:Name="ClientBox"/>
+        </StackPanel>
+        <Button Grid.Row="0" Grid.Column="3" Content="Browse…" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                Style="{StaticResource Btn}" Click="Browse_Click" Padding="14,8"/>
+
+        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4">
+          <TextBlock Text="PRIVATE SERVER LINK (share link or link code; used by accounts set to Private)" Style="{StaticResource FieldLabel}"/>
+          <TextBox x:Name="LinkBox"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Performance and recovery -->
+    <Border Grid.Row="3" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}"
+            BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
+      <StackPanel>
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="PERFORMANCE AND RECOVERY" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="CapacityText" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+        </DockPanel>
+        <WrapPanel>
+          <CheckBox x:Name="AutoRelaunchChk" Content="Auto-relaunch dropped accounts" Margin="0,0,20,8"
+                    ToolTip="When a client closes on its own, relaunch it into a fresh public server with backoff"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,20,8" VerticalAlignment="Center">
+            <TextBlock Text="give up after" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="MaxFailBox" Width="40" Padding="6,4"/>
+            <TextBlock Text="failures in" Foreground="{StaticResource MutedBrush}" Margin="6,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="FailWinBox" Width="40" Padding="6,4"/>
+            <TextBlock Text="min" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,20,8" VerticalAlignment="Center">
+            <TextBlock Text="min free RAM to launch" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="MinFreeBox" Width="44" Padding="6,4"/>
+            <TextBlock Text="GB" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </WrapPanel>
+        <WrapPanel>
+          <CheckBox x:Name="LowPrioChk" Content="Lower CPU priority" Margin="0,0,20,8"
+                    ToolTip="Run clients at Below Normal so your PC stays responsive"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,20,8" VerticalAlignment="Center">
+            <TextBlock Text="auto-trim RAM every" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="TrimBox" Width="40" Padding="6,4"/>
+            <TextBlock Text="min (0 = off)" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+          <CheckBox x:Name="AutoTileChk" Content="Shrink and tile windows" Margin="0,0,8,8"
+                    ToolTip="Small windows render fewer pixels, which lowers GPU and CPU load"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,10,8" VerticalAlignment="Center">
+            <TextBox x:Name="TileWBox" Width="48" Padding="6,4"/>
+            <TextBlock Text="×" Foreground="{StaticResource MutedBrush}" Margin="6,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="TileHBox" Width="48" Padding="6,4"/>
+          </StackPanel>
+          <Button Content="Tile now" Style="{StaticResource Btn}" Click="TileNow_Click" Padding="12,5" Margin="0,0,20,8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,8,8" VerticalAlignment="Center">
+            <TextBlock Text="FPS cap" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="FpsBox" Width="44" Padding="6,4"/>
+          </StackPanel>
+          <Button Content="Write FPS cap" Style="{StaticResource Btn}" Click="WriteFps_Click" Padding="12,5" Margin="0,0,0,8"
+                  ToolTip="Writes ClientAppSettings.json next to the client; restart clients to apply"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Toolbar -->
+    <DockPanel Grid.Row="4" Margin="0,0,0,10">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <CheckBox x:Name="SelectAll" Content="Select all" VerticalAlignment="Center" Margin="0,0,14,0"
+                  Click="SelectAll_Click"/>
+        <Button Content="+ Add account" Style="{StaticResource Btn}" Click="Add_Click"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="LaunchSelBtn" Content="Launch selected" Style="{StaticResource PrimaryBtn}" Click="LaunchSelected_Click" Margin="0,0,8,0"/>
+        <Button x:Name="LaunchAllBtn" Content="Launch all" Style="{StaticResource Btn}" Click="LaunchAll_Click" Margin="0,0,8,0"/>
+        <Button Content="Stop selected" Style="{StaticResource DangerBtn}" Click="StopSelected_Click" Margin="0,0,8,0"/>
+        <Button Content="Stop all" Style="{StaticResource DangerBtn}" Click="StopAll_Click"/>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- Account cards -->
+    <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+      <ItemsControl x:Name="AccountsList">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,8">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Status}" Foreground="{Binding StatusBrush}" Margin="10,2,0,0"/>
+                  </StackPanel>
+                  <TextBlock Text="{Binding Detail}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="18,3,0,0"/>
+                </StackPanel>
+
+                <Border Grid.Column="2" Background="{StaticResource CardHiBrush}" CornerRadius="9" Padding="3" Margin="0,0,12,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="Private server" Style="{StaticResource Pill}" IsChecked="{Binding IsPrivate, Mode=TwoWay}"/>
+                    <RadioButton Content="Public (free server)" Style="{StaticResource Pill}" IsChecked="{Binding IsPublic, Mode=TwoWay}"/>
+                  </StackPanel>
+                </Border>
+
+                <Button Grid.Column="3" Content="Memory" ToolTip="Cap this client's RAM" Style="{StaticResource Btn}" Click="MemoryRow_Click" Margin="0,0,8,0" Padding="14,7"/>
+                <Button Grid.Column="4" Content="Launch" Style="{StaticResource PrimaryBtn}" Click="LaunchRow_Click" Margin="0,0,8,0" Padding="16,7"/>
+                <Button Grid.Column="5" Content="Stop" Style="{StaticResource DangerBtn}" Click="StopRow_Click" Margin="0,0,4,0" Padding="16,7"/>
+                <Button Grid.Column="6" Content="✕" ToolTip="Remove account" Style="{StaticResource GhostBtn}" Click="RemoveRow_Click" Padding="10,7"/>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <!-- Log -->
+    <TextBox x:Name="LogBox" Grid.Row="6" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+             Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+             Background="{StaticResource CardBrush}"/>
+  </Grid>
+</Window>

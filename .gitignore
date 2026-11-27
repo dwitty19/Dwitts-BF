@@ -1,0 +1,9 @@
+bin/
+obj/
+dist*/
+release/
+*.pdb
+accounts.json
+gui.json
+*.log
+.vs/

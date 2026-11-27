@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RbxMultiGui</RootNamespace>
+    <AssemblyName>RbxMultiGui</AssemblyName>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.Net.Http" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- shared with the CLI: same account store, auth and launch code -->
+    <Compile Include="..\AccountStore.cs" Link="Shared\AccountStore.cs" />
+    <Compile Include="..\RobloxAuth.cs" Link="Shared\RobloxAuth.cs" />
+    <Compile Include="..\ClientLauncher.cs" Link="Shared\ClientLauncher.cs" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RbxMulti</RootNamespace>
+    <AssemblyName>RbxMulti</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the GUI is its own project in Gui\ and links the shared files; keep it out of this glob -->
+    <Compile Remove="Gui\**;dist\**;dist2\**;dist3\**;dist-gui\**" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+</Project>

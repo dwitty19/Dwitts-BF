@@ -1,0 +1,25 @@
+<Window x:Class="RbxMultiGui.AddAccountWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add account" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24,20,24,22">
+    <TextBlock Text="Add account" FontSize="20" FontWeight="Bold" Margin="0,0,0,4"/>
+    <TextBlock Text="The cookie is checked against Roblox, then stored encrypted for your Windows user only."
+               Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+    <TextBlock Text="NAME (any label you like)" Style="{StaticResource FieldLabel}"/>
+    <TextBox x:Name="NameBox" Margin="0,0,0,12"/>
+
+    <TextBlock Text=".ROBLOSECURITY COOKIE (paste with Ctrl+V)" Style="{StaticResource FieldLabel}"/>
+    <PasswordBox x:Name="CookieBox" Margin="0,0,0,12"/>
+
+    <TextBlock x:Name="Msg" TextWrapping="Wrap" MinHeight="20" Margin="0,0,0,12"/>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Content="Cancel" Style="{StaticResource Btn}" Click="Cancel_Click" Margin="0,0,8,0"/>
+      <Button x:Name="SaveBtn" Content="Verify and save" Style="{StaticResource PrimaryBtn}" Click="Save_Click"/>
+    </StackPanel>
+  </StackPanel>
+</Window>
