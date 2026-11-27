@@ -2,7 +2,7 @@
 
 A Windows launcher that runs several Roblox clients at the same time, each signed in to a different account, with a WPF GUI to start, stop and monitor them.
 
-Version 1.1.
+Version 1.2.
 
 ## What it does
 
@@ -25,7 +25,20 @@ Version 1.1.
 | Auto-relaunch | Relaunches a dropped client with backoff (10, 20, 40, 80, then 120 s). |
 | Crash-loop limit | Gives up on an account after N failures within M minutes. |
 | Launch gating | One launch at a time, at least 5 s apart, plus a configurable stagger. |
+| Auto-inject with REAL | After each launch or relaunch, clicks Inject in the REAL executor so its AutoExec scripts run in the new client. See below. |
 | Log file | Everything in the log panel is also written to `rbxmulti.log`. |
+
+## REAL executor integration
+
+REAL only runs its `autoexec` scripts in a client after that client is injected, and it does not inject clients it did not launch on its own. With **Auto-inject with REAL** on, RbxMulti clicks REAL's Inject button through Windows UI Automation a set number of seconds after each launch (default 25), then confirms from REAL's `injected-pids.json` that the client was injected. A relaunched client therefore comes back with your farm script running and nobody at the keyboard.
+
+Setup:
+1. Put your script in `%LOCALAPPDATA%\Realutoexec`.
+2. In REAL, Settings > Client: turn on **Auto Execute**, **Auto Inject** and **Inject All Instances**.
+3. Keep the REAL window open (not closed to the tray).
+4. Tick **Auto-inject with REAL** in RbxMulti.
+
+Tested on REAL 3.2.3 with two accounts: a killed client was relaunched, injected about 27 s after launch, and an autoexec script ran in it. This depends on REAL's UI (a button named "Inject"), so a REAL update that renames it will break it; the log says "Inject button was not found" when that happens.
 
 ## Requirements
 

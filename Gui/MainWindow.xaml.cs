@@ -58,6 +58,8 @@ public partial class MainWindow : Window
         AutoTileChk.IsChecked = _s.AutoTile;
         TileWBox.Text = _s.TileW.ToString();
         TileHBox.Text = _s.TileH.ToString();
+        RealInjectChk.IsChecked = _s.RealInject;
+        RealDelayBox.Text = _s.RealInjectDelaySec.ToString();
 
         LoadAccounts();
         TakeMutex();
@@ -167,6 +169,8 @@ public partial class MainWindow : Window
         _s.AutoTile = AutoTileChk.IsChecked == true;
         if (int.TryParse(TileWBox.Text.Trim(), out int tw)) _s.TileW = Math.Clamp(tw, 100, 3840);
         if (int.TryParse(TileHBox.Text.Trim(), out int th)) _s.TileH = Math.Clamp(th, 100, 2160);
+        _s.RealInject = RealInjectChk.IsChecked == true;
+        if (int.TryParse(RealDelayBox.Text.Trim(), out int rd)) _s.RealInjectDelaySec = Math.Clamp(rd, 5, 300);
 
         foreach (var r in _rows)
         {
@@ -278,6 +282,31 @@ public partial class MainWindow : Window
         string where = job == null ? "private server" : "public " + job[..Math.Min(8, job.Length)];
         Log($"[{row.Name}] launched ({where})");
         _ = ApplyTuningAsync(row);
+        if (_s.RealInject) _ = InjectIntoRealAsync(row);
+    }
+
+    // One click of REAL's Inject covers every client that is up, so launches close together share it.
+    readonly SemaphoreSlim _injectGate = new(1, 1);
+
+    async Task InjectIntoRealAsync(AccountRow row)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(_s.RealInjectDelaySec), _appCts.Token);
+            await _injectGate.WaitAsync(_appCts.Token);
+            try
+            {
+                var done = RealInjector.InjectedPids();
+                var pending = _rows.Where(r => r.IsRunning && r.Process != null && !done.Contains(r.Process.Id))
+                                   .Select(r => r.Process!.Id).ToList();
+                if (pending.Count == 0) return;
+                string result = await RealInjector.InjectAsync(pending, _appCts.Token);
+                Log($"[{row.Name}] {result}");
+            }
+            finally { _injectGate.Release(); }
+        }
+        catch (OperationCanceledException) { /* window closing */ }
+        catch (Exception ex) { Log($"[{row.Name}] REAL inject failed: {ex.Message}"); }
     }
 
     async Task<string> ResolveLinkCodeAsync(string cookie, long placeId, string text, CancellationToken ct)

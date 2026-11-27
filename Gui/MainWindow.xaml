@@ -115,6 +115,15 @@
           </StackPanel>
           <Button Content="Tile now" Style="{StaticResource Btn}" Click="TileNow_Click" Padding="12,5" Margin="0,0,0,8"/>
         </WrapPanel>
+        <WrapPanel>
+          <CheckBox x:Name="RealInjectChk" Content="Auto-inject with REAL" Margin="0,0,10,8"
+                    ToolTip="Clicks Inject in REAL after each launch so its AutoExec scripts run. Keep REAL open, with Auto Inject and Inject All Instances on in its Client settings."/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
+            <TextBlock Text="after" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="RealDelayBox" Width="40" Padding="6,4"/>
+            <TextBlock Text="s" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </WrapPanel>
       </StackPanel>
     </Border>
 
