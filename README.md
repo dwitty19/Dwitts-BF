@@ -2,7 +2,7 @@
 
 A Windows launcher that runs several Roblox clients at the same time, each signed in to a different account, with a WPF GUI to start, stop and monitor them.
 
-Version 1.3.
+Version 1.4.
 
 ## What it does
 
@@ -27,6 +27,12 @@ Version 1.3.
 | Launch gating | One launch at a time, at least 5 s apart, plus a configurable stagger. |
 | Auto-inject with REAL | After each launch or relaunch, clicks Inject in the REAL executor so its AutoExec scripts run in the new client. See below. |
 | Import file | Adds many accounts at once from a text file, one per line: `name cookie` or just the cookie (the Roblox username becomes the name). Each cookie is verified, then stored encrypted. |
+| Check accounts | Tests every cookie against Roblox without launching, and marks expired or locked accounts ("Cookie expired", "Needs attention"). |
+| Clear failures | Dead cookies and locked accounts stop auto-relaunch for that account with a plain explanation; network errors, rate limits and Roblox outages are retried. |
+| Disconnect detection | A client that dropped to a "Disconnected" prompt keeps running, so the GUI reads the client's own log, marks it "Disconnected" and (with auto-relaunch on) restarts it after 20 s. |
+| Scheduled restart | Optionally restarts each client every N hours to avoid the slow memory growth of long sessions. Needs auto-relaunch. |
+| Launch on start | Starts every account as soon as the app opens, for unattended machines. |
+| Diagnostics | Copies a report (settings, account statuses, recent log, no cookies) to the clipboard and saves `diagnostics.txt`. |
 | Log file | Everything in the log panel is also written to `rbxmulti.log`. |
 
 ## REAL executor integration
@@ -39,7 +45,7 @@ Setup:
 3. Keep the REAL window open (not closed to the tray).
 4. Tick **Auto-inject with REAL** in RbxMulti.
 
-Inject clicks are retried up to 3 times, because REAL's UI is not always ready on the first try. Tested on REAL 3.2.3 with two accounts: a killed client was relaunched, injected about 27 s after launch, and an autoexec script ran in it. This depends on REAL's UI (a button named "Inject"), so a REAL update that renames it will break it; the log says "Inject button was not found" when that happens.
+If REAL was closed to the tray, RbxMulti reopens it the way its shortcut does. Inject clicks are retried up to 3 times, because REAL's UI is not always ready on the first try. Tested on REAL 3.2.3 with two accounts: a killed client was relaunched, injected about 27 s after launch, and an autoexec script ran in it. This depends on REAL's UI (a button named "Inject"), so a REAL update that renames it will break it; the log says "Inject button was not found" when that happens.
 
 ## Requirements
 

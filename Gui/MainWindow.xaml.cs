@@ -59,6 +59,8 @@ public partial class MainWindow : Window
         TileWBox.Text = _s.TileW.ToString();
         TileHBox.Text = _s.TileH.ToString();
         RealInjectChk.IsChecked = _s.RealInject;
+        LaunchOnStartChk.IsChecked = _s.LaunchOnStart;
+        RestartHoursBox.Text = _s.RestartEveryHours.ToString();
         RealDelayBox.Text = _s.RealInjectDelaySec.ToString();
 
         LoadAccounts();
@@ -66,6 +68,11 @@ public partial class MainWindow : Window
         _timer.Start();
         Log($"account store: {AccountStore.StorePath}");
         if (ClientBox.Text.Length == 0) Log("no Roblox client found automatically; use Browse to pick RobloxPlayerBeta.exe");
+        if (_s.LaunchOnStart && _ownsMutex && _rows.Count > 0)
+        {
+            Log("launch-on-start is on: starting all accounts");
+            _ = LaunchAsync(_rows.ToList());
+        }
     }
 
     void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -119,6 +126,68 @@ public partial class MainWindow : Window
     {
         var w = new AddAccountWindow { Owner = this };
         if (w.ShowDialog() == true) { LoadAccounts(); Log("account list updated"); }
+    }
+
+    bool _checking;
+
+    // Tests every cookie against Roblox without launching, so dead or locked accounts show up before a run.
+    async void CheckAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_checking) return;
+        _checking = true;
+        int ok = 0, bad = 0, other = 0;
+        try
+        {
+            var targets = _rows.Where(r => !r.IsRunning && !r.Relaunching).ToList();
+            Log($"checking {targets.Count} account(s)…");
+            foreach (var row in targets)
+            {
+                try
+                {
+                    string cookie = AccountStore.Unprotect(row.Account.ProtectedCookie);
+                    var (id, robloxName) = await RetryTransientAsync(row, () => RobloxAuth.WhoAmIAsync(cookie, _appCts.Token), _appCts.Token);
+                    row.SetStatus("Cookie OK", AccountRow.Good, $"Roblox user {robloxName} (id {id})");
+                    ok++;
+                }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex)
+                {
+                    HandleLaunchFailure(row, ex, "check");
+                    if (ex is RobloxException { IsPermanent: true }) bad++; else other++;
+                }
+                await Task.Delay(400, _appCts.Token); // stay well under Roblox's rate limits
+            }
+            Log($"check done: {ok} good, {bad} need attention, {other} could not be checked");
+        }
+        catch (OperationCanceledException) { }
+        finally { _checking = false; }
+    }
+
+    void Diagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        ReadSettings(out _);
+        var (total, avail) = SystemInfo.Memory();
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"RbxMulti diagnostics {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine($"OS {Environment.OSVersion.VersionString}, {Environment.ProcessorCount} logical cores, RAM {avail:0.0} of {total:0.0} GB free");
+        sb.AppendLine($"multi-instance lock held: {_ownsMutex}");
+        sb.AppendLine($"client: {_s.ClientPath} (exists: {File.Exists(_s.ClientPath)})");
+        sb.AppendLine($"place {_s.PlaceId}, stagger {_s.StaggerSec}s, min free RAM {_s.MinFreeGb:0.#} GB");
+        sb.AppendLine($"auto-relaunch {_s.AutoRelaunch} ({_s.MaxFailures} in {_s.FailureWindowMin} min), low priority {_s.LowPriority}, tile {_s.AutoTile}, trim {_s.TrimEveryMin} min");
+        sb.AppendLine($"REAL auto-inject {_s.RealInject} (delay {_s.RealInjectDelaySec}s), REAL running: {System.Diagnostics.Process.GetProcessesByName("Real").Length > 0}, injected pids: {string.Join(",", RealInjector.InjectedPids())}");
+        sb.AppendLine($"Roblox clients running: {System.Diagnostics.Process.GetProcessesByName("RobloxPlayerBeta").Length}");
+        sb.AppendLine();
+        sb.AppendLine("accounts:");
+        foreach (var r in _rows)
+            sb.AppendLine($"  {r.Name,-20} {(r.IsPrivate ? "private" : "public"),-8} cap {r.MemoryMb,5} MB  {r.Status}: {r.Detail}");
+        sb.AppendLine();
+        sb.AppendLine("recent log:");
+        sb.AppendLine(string.Join(Environment.NewLine, LogBox.Text.Split('\n').TakeLast(60).Select(l => l.TrimEnd('\r'))));
+
+        string text = sb.ToString();
+        try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(AccountStore.StorePath)!, "diagnostics.txt"), text); } catch (Exception) { }
+        try { Clipboard.SetText(text); Log("diagnostics copied to the clipboard and saved as diagnostics.txt (no cookies included)"); }
+        catch (Exception ex) { Log("diagnostics saved as diagnostics.txt (clipboard unavailable: " + ex.Message + ")"); }
     }
 
     // One account per line: "name cookie" (space, tab, comma or colon between), or the bare cookie.
@@ -213,6 +282,8 @@ public partial class MainWindow : Window
         if (int.TryParse(TileWBox.Text.Trim(), out int tw)) _s.TileW = Math.Clamp(tw, 100, 3840);
         if (int.TryParse(TileHBox.Text.Trim(), out int th)) _s.TileH = Math.Clamp(th, 100, 2160);
         _s.RealInject = RealInjectChk.IsChecked == true;
+        _s.LaunchOnStart = LaunchOnStartChk.IsChecked == true;
+        if (int.TryParse(RestartHoursBox.Text.Trim(), out int rh)) _s.RestartEveryHours = Math.Clamp(rh, 0, 168);
         if (int.TryParse(RealDelayBox.Text.Trim(), out int rd)) _s.RealInjectDelaySec = Math.Clamp(rd, 5, 300);
 
         foreach (var r in _rows)
@@ -258,11 +329,7 @@ public partial class MainWindow : Window
                     await LaunchGatedAsync(row, ct);
                 }
                 catch (OperationCanceledException) { row.SetStatus("Cancelled", AccountRow.Idle, "launch cancelled"); break; }
-                catch (Exception ex)
-                {
-                    row.SetStatus("Failed", AccountRow.Bad, ex.Message);
-                    Log($"[{row.Name}] FAILED: {ex.Message}");
-                }
+                catch (Exception ex) { HandleLaunchFailure(row, ex, "launch failed"); }
 
                 if (i < rows.Count - 1 && _s.StaggerSec > 0)
                 {
@@ -303,20 +370,25 @@ public partial class MainWindow : Window
         string tracker = Random.Shared.NextInt64(100_000_000_000, 130_000_000_000).ToString();
         long placeId = _s.PlaceId;
 
-        string? job = null, access = null, link = null;
-        if (row.IsPrivate)
+        // Network hiccups and rate limits are retried here; a dead cookie or a locked account is not.
+        var (job, access, link, ticket) = await RetryTransientAsync(row, async () =>
         {
-            link = await ResolveLinkCodeAsync(cookie, placeId, _s.PrivateLink, ct);
-            access = await RobloxAuth.GetAccessCodeAsync(cookie, placeId, link, ct);
-        }
-        else
-        {
-            // Servers our other running accounts are already in are never picked.
-            var occupied = _rows.Where(r => r.IsRunning && r.JobId != null).Select(r => r.JobId!).ToHashSet();
-            job = await ServerFinder.PickPublicJobAsync(placeId, occupied, ct);
-        }
+            string? j = null, acc = null, lnk = null;
+            if (row.IsPrivate)
+            {
+                lnk = await ResolveLinkCodeAsync(cookie, placeId, _s.PrivateLink, ct);
+                acc = await RobloxAuth.GetAccessCodeAsync(cookie, placeId, lnk, ct);
+            }
+            else
+            {
+                // Servers our other running accounts are already in are never picked.
+                var occupied = _rows.Where(r => r.IsRunning && r.JobId != null).Select(r => r.JobId!).ToHashSet();
+                j = await ServerFinder.PickPublicJobAsync(placeId, occupied, ct);
+            }
+            string t = await RobloxAuth.GetTicketAsync(cookie, placeId, ct);
+            return (j, acc, lnk, t);
+        }, ct);
 
-        string ticket = await RobloxAuth.GetTicketAsync(cookie, placeId, ct);
         string url = ClientLauncher.BuildPlaceLauncherUrl(placeId, tracker, job, access, link);
         string uri = ClientLauncher.BuildProtocolUri(ticket, url, tracker, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var proc = ClientLauncher.StartProcess(uri, _s.ClientPath);
@@ -326,6 +398,36 @@ public partial class MainWindow : Window
         Log($"[{row.Name}] launched ({where})");
         _ = ApplyTuningAsync(row);
         if (_s.RealInject) _ = InjectIntoRealAsync(row);
+    }
+
+    async Task<T> RetryTransientAsync<T>(AccountRow row, Func<Task<T>> op, CancellationToken ct)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try { return await op(); }
+            catch (RobloxException ex) when (ex.IsTransient && attempt < 3)
+            {
+                int wait = ex.Kind == FailureKind.RateLimited ? 20 * attempt : 5 * attempt;
+                row.SetStatus("Retrying", AccountRow.Warn, $"{ex.Message} Trying again in {wait}s.");
+                Log($"[{row.Name}] {ex.Message} retry {attempt}/2 in {wait}s");
+                await Task.Delay(wait * 1000, ct);
+            }
+        }
+    }
+
+    // Permanent problems (dead cookie, locked account) stop auto-relaunch for that account: retrying
+    // would only hammer Roblox and could make a challenged account worse.
+    void HandleLaunchFailure(AccountRow row, Exception ex, string phase)
+    {
+        if (ex is RobloxException { IsPermanent: true } rex)
+        {
+            row.WantRunning = false;
+            row.SetStatus(rex.Kind == FailureKind.BadCookie ? "Cookie expired" : "Needs attention", AccountRow.Bad, rex.Message);
+            Log($"[{row.Name}] {phase}: {rex.Message} (auto-relaunch stopped for this account)");
+            return;
+        }
+        row.SetStatus("Failed", AccountRow.Bad, ex.Message);
+        Log($"[{row.Name}] {phase}: {ex.Message}");
     }
 
     // One click of REAL's Inject covers every client that is up, so launches close together share it.
@@ -415,11 +517,7 @@ public partial class MainWindow : Window
             await LaunchGatedAsync(row, ct);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            row.SetStatus("Failed", AccountRow.Bad, ex.Message);
-            Log($"[{row.Name}] relaunch failed: {ex.Message}");
-        }
+        catch (Exception ex) { HandleLaunchFailure(row, ex, "relaunch failed"); }
         finally { row.Relaunching = false; }
     }
 
@@ -540,6 +638,24 @@ public partial class MainWindow : Window
             r.Refresh();
             if (before == "Running" && r.Status != "Running")
                 Log($"[{r.Name}] {r.Status.ToLowerInvariant()}: {r.Detail}");
+
+            // Scheduled restart: overnight sessions slowly leak memory. The kill is picked up by the normal relaunch path.
+            if (_s.RestartEveryHours > 0 && _s.AutoRelaunch && r.WantRunning && r.IsRunning
+                && r.Uptime > TimeSpan.FromHours(_s.RestartEveryHours))
+            {
+                Log($"[{r.Name}] scheduled restart after {r.Uptime.TotalHours:0.0} h");
+                r.Kill();
+            }
+
+            // A dropped connection leaves the client open behind an error prompt: the log gives it away.
+            if (r.CheckForDisconnect() is { } why)
+            {
+                r.SetStatus("Disconnected", AccountRow.Warn);
+                Log($"[{r.Name}] {why}" + (_s.AutoRelaunch && r.WantRunning ? ": restarting it in 20s" : ""));
+            }
+            if (r.DisconnectedAt is { } dropped && r.IsRunning && _s.AutoRelaunch && r.WantRunning
+                && DateTime.Now - dropped > TimeSpan.FromSeconds(20))
+                r.Kill(); // the next tick sees the exit and the normal auto-relaunch takes over
 
             // The client resets its own priority to Normal after it finishes loading, so keep re-applying ours.
             if (_s.LowPriority && r.IsRunning && r.Process is { } pr)

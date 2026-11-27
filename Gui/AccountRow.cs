@@ -26,6 +26,7 @@ public sealed class AccountRow : INotifyPropertyChanged
     public string Name => Account.Name;
 
     public Process? Process { get; private set; }
+    public TimeSpan Uptime => IsRunning ? DateTime.Now - _startedAt : TimeSpan.Zero;
     public string? JobId { get; private set; }
     DateTime _startedAt;
 
@@ -84,11 +85,42 @@ public sealed class AccountRow : INotifyPropertyChanged
         return Failures.Count;
     }
 
+    // Disconnect watching: the client's log tells us when it dropped to an error prompt while still running.
+    ClientLog? _log;
+    DateTime _logSearchUntil;
+    public DateTime? DisconnectedAt { get; private set; }
+    public string? DisconnectReason { get; private set; }
+
+    // Called once a second; returns a reason the first time a fatal disconnect shows up.
+    public string? CheckForDisconnect()
+    {
+        if (Process == null || !IsRunning || DisconnectedAt != null) return null;
+        if (_log == null)
+        {
+            if (DateTime.Now > _logSearchUntil)
+            {
+                try { _log = ClientLog.Find(Process.StartTime.ToUniversalTime()); }
+                catch (InvalidOperationException) { return null; }
+                _logSearchUntil = DateTime.Now.AddSeconds(3);   // the log file appears a second or two after launch
+            }
+            if (_log == null) return null;
+        }
+        string? reason = _log.PollForFatalDisconnect();
+        if (reason == null) return null;
+        DisconnectedAt = DateTime.Now;
+        DisconnectReason = reason;
+        return reason;
+    }
+
     public void Attach(Process process, string? jobId)
     {
         Process = process;
         JobId = jobId;
         _startedAt = DateTime.Now;
+        _log = null;
+        _logSearchUntil = DateTime.MinValue;
+        DisconnectedAt = null;
+        DisconnectReason = null;
         Tiled = false;
         SetStatus("Running", Good);
         Refresh();
@@ -119,7 +151,8 @@ public sealed class AccountRow : INotifyPropertyChanged
                 ram = $"  ·  RAM {Process.WorkingSet64 / 1073741824.0:0.0} GB" + (MemoryMb > 0 ? $" (cap {MemoryMb} MB)" : "");
             }
             catch (InvalidOperationException) { /* exited between checks; next tick reports it */ }
-            Detail = $"PID {Process.Id}  ·  up {(int)up.TotalMinutes}:{up.Seconds:00}  ·  {where}{ram}";
+            Detail = (DisconnectReason != null ? DisconnectReason + "  ·  " : "")
+                     + $"PID {Process.Id}  ·  up {(int)up.TotalMinutes}:{up.Seconds:00}  ·  {where}{ram}";
             return;
         }
         var lived = DateTime.Now - _startedAt;
@@ -127,7 +160,7 @@ public sealed class AccountRow : INotifyPropertyChanged
         Process = null;
         bool early = lived < TimeSpan.FromMinutes(2);
         SetStatus(early ? "Closed early" : "Exited", early ? Warn : Idle,
-            $"client ended after {(int)lived.TotalMinutes}:{lived.Seconds:00}");
+            $"client ended after {(int)lived.TotalMinutes}:{lived.Seconds:00}" + (DisconnectReason != null ? $" ({DisconnectReason})" : ""));
     }
 
     // Physical RAM cap in MB for this account's client; 0 = no cap.

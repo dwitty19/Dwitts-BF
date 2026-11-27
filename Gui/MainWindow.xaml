@@ -116,6 +116,16 @@
           <Button Content="Tile now" Style="{StaticResource Btn}" Click="TileNow_Click" Padding="12,5" Margin="0,0,0,8"/>
         </WrapPanel>
         <WrapPanel>
+          <CheckBox x:Name="LaunchOnStartChk" Content="Launch all accounts when this app starts" Margin="0,0,20,8"
+                    ToolTip="For unattended machines: start everything as soon as the window opens (put a shortcut to this app in shell:startup)"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
+            <TextBlock Text="restart each client every" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="RestartHoursBox" Width="40" Padding="6,4"
+                     ToolTip="Long sessions slowly leak memory; a scheduled restart keeps overnight runs healthy. Needs auto-relaunch on."/>
+            <TextBlock Text="hours (0 = never)" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </WrapPanel>
+        <WrapPanel>
           <CheckBox x:Name="RealInjectChk" Content="Auto-inject with REAL" Margin="0,0,10,8"
                     ToolTip="Clicks Inject in REAL after each launch so its AutoExec scripts run. Keep REAL open, with Auto Inject and Inject All Instances on in its Client settings."/>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
@@ -133,6 +143,10 @@
         <CheckBox x:Name="SelectAll" Content="Select all" VerticalAlignment="Center" Margin="0,0,14,0"
                   Click="SelectAll_Click"/>
         <Button Content="+ Add account" Style="{StaticResource Btn}" Click="Add_Click" Margin="0,0,8,0"/>
+        <Button Content="Check accounts" Style="{StaticResource Btn}" Click="CheckAll_Click" Margin="0,0,8,0"
+                ToolTip="Tests every account's cookie with Roblox without launching anything, and marks the ones that are expired or locked"/>
+        <Button Content="Diagnostics" Style="{StaticResource Btn}" Click="Diagnostics_Click" Margin="0,0,8,0"
+                ToolTip="Copies a report (settings, account statuses, recent log; no cookies) to the clipboard and saves diagnostics.txt"/>
         <Button Content="Import file" Style="{StaticResource Btn}" Click="Import_Click"
                 ToolTip="Add many accounts from a text file: one per line, either 'name cookie' or just the cookie (the Roblox username becomes the name)"/>
       </StackPanel>

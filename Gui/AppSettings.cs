@@ -21,6 +21,9 @@ public sealed class AppSettings
     public int TileW { get; set; } = 480;
     public int TileH { get; set; } = 270;
     public double MinFreeGb { get; set; } = 3;
+    // Unattended operation
+    public bool LaunchOnStart { get; set; } = false;
+    public int RestartEveryHours { get; set; } = 0;
     // REAL executor integration
     public bool RealInject { get; set; } = false;
     public int RealInjectDelaySec { get; set; } = 25;
