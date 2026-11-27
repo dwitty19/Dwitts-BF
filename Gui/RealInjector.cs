@@ -41,10 +41,10 @@ public static class RealInjector
 
             AutomationElement? button = null;
             // Chromium builds its accessibility tree lazily, so the first queries can come back empty.
-            for (int attempt = 0; attempt < 5 && button == null; attempt++)
+            for (int attempt = 0; attempt < 10 && button == null; attempt++)
             {
                 button = FindInjectButton(window);
-                if (button == null) await Task.Delay(1500, ct);
+                if (button == null) await Task.Delay(2000, ct);
             }
             if (button == null) return "REAL's Inject button was not found (keep the REAL window open, not minimized to tray)";
 

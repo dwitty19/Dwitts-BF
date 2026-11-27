@@ -121,6 +121,49 @@ public partial class MainWindow : Window
         if (w.ShowDialog() == true) { LoadAccounts(); Log("account list updated"); }
     }
 
+    // One account per line: "name cookie" (space, tab, comma or colon between), or the bare cookie.
+    async void Import_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Text files|*.txt;*.csv|All files|*.*", Title = "Pick a file with one account per line" };
+        if (dlg.ShowDialog(this) != true) return;
+
+        string[] lines;
+        try { lines = File.ReadAllLines(dlg.FileName); }
+        catch (Exception ex) { Log("could not read the file: " + ex.Message); return; }
+
+        var all = AccountStore.Load();
+        int added = 0, failed = 0;
+        foreach (var raw in lines.Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')))
+        {
+            string? name = null;
+            string cookie = raw;
+            int at = raw.IndexOf("_|WARNING", StringComparison.Ordinal);
+            if (at > 0)
+            {
+                name = raw[..at].Trim().TrimEnd(',', ':', ';', '\t', ' ');
+                cookie = raw[at..];
+            }
+            cookie = cookie.Trim().Trim('"');
+            try
+            {
+                var (_, robloxName) = await RobloxAuth.WhoAmIAsync(cookie, _appCts.Token);
+                if (string.IsNullOrWhiteSpace(name)) name = robloxName;
+                all.RemoveAll(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                all.Add(new Account(name, AccountStore.Protect(cookie)));
+                added++;
+                Log($"imported '{name}' (Roblox user {robloxName})");
+            }
+            catch (OperationCanceledException) { return; }
+            catch (Exception ex)
+            {
+                failed++;
+                Log($"skipped a line{(name != null ? $" ('{name}')" : "")}: {ex.Message}");
+            }
+        }
+        if (added > 0) { AccountStore.Save(all); LoadAccounts(); }
+        Log($"import done: {added} added, {failed} failed. Delete the file now: it holds your cookies in plain text.");
+    }
+
     void RemoveRow_Click(object sender, RoutedEventArgs e)
     {
         if (RowOf(sender) is not { } row) return;
@@ -300,7 +343,17 @@ public partial class MainWindow : Window
                 var pending = _rows.Where(r => r.IsRunning && r.Process != null && !done.Contains(r.Process.Id))
                                    .Select(r => r.Process!.Id).ToList();
                 if (pending.Count == 0) return;
-                string result = await RealInjector.InjectAsync(pending, _appCts.Token);
+                // REAL's UI is sometimes busy or mid-redraw; a failed click is worth a couple more tries.
+                string result = "";
+                for (int attempt = 1; attempt <= 3; attempt++)
+                {
+                    result = await RealInjector.InjectAsync(pending, _appCts.Token);
+                    if (result.StartsWith("REAL injected", StringComparison.Ordinal)) break;
+                    if (attempt < 3) { Log($"[{row.Name}] {result}; retrying ({attempt}/3)"); await Task.Delay(TimeSpan.FromSeconds(15), _appCts.Token); }
+                    var still = RealInjector.InjectedPids();
+                    pending = pending.Where(p => !still.Contains(p)).ToList();
+                    if (pending.Count == 0) { result = "REAL injected the client(s) on its own"; break; }
+                }
                 Log($"[{row.Name}] {result}");
             }
             finally { _injectGate.Release(); }

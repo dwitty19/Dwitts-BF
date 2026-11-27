@@ -2,7 +2,7 @@
 
 A Windows launcher that runs several Roblox clients at the same time, each signed in to a different account, with a WPF GUI to start, stop and monitor them.
 
-Version 1.2.
+Version 1.3.
 
 ## What it does
 
@@ -26,6 +26,7 @@ Version 1.2.
 | Crash-loop limit | Gives up on an account after N failures within M minutes. |
 | Launch gating | One launch at a time, at least 5 s apart, plus a configurable stagger. |
 | Auto-inject with REAL | After each launch or relaunch, clicks Inject in the REAL executor so its AutoExec scripts run in the new client. See below. |
+| Import file | Adds many accounts at once from a text file, one per line: `name cookie` or just the cookie (the Roblox username becomes the name). Each cookie is verified, then stored encrypted. |
 | Log file | Everything in the log panel is also written to `rbxmulti.log`. |
 
 ## REAL executor integration
@@ -38,7 +39,7 @@ Setup:
 3. Keep the REAL window open (not closed to the tray).
 4. Tick **Auto-inject with REAL** in RbxMulti.
 
-Tested on REAL 3.2.3 with two accounts: a killed client was relaunched, injected about 27 s after launch, and an autoexec script ran in it. This depends on REAL's UI (a button named "Inject"), so a REAL update that renames it will break it; the log says "Inject button was not found" when that happens.
+Inject clicks are retried up to 3 times, because REAL's UI is not always ready on the first try. Tested on REAL 3.2.3 with two accounts: a killed client was relaunched, injected about 27 s after launch, and an autoexec script ran in it. This depends on REAL's UI (a button named "Inject"), so a REAL update that renames it will break it; the log says "Inject button was not found" when that happens.
 
 ## Requirements
 

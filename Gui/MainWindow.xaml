@@ -132,7 +132,9 @@
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
         <CheckBox x:Name="SelectAll" Content="Select all" VerticalAlignment="Center" Margin="0,0,14,0"
                   Click="SelectAll_Click"/>
-        <Button Content="+ Add account" Style="{StaticResource Btn}" Click="Add_Click"/>
+        <Button Content="+ Add account" Style="{StaticResource Btn}" Click="Add_Click" Margin="0,0,8,0"/>
+        <Button Content="Import file" Style="{StaticResource Btn}" Click="Import_Click"
+                ToolTip="Add many accounts from a text file: one per line, either 'name cookie' or just the cookie (the Roblox username becomes the name)"/>
       </StackPanel>
       <StackPanel Orientation="Horizontal">
         <Button x:Name="LaunchSelBtn" Content="Launch selected" Style="{StaticResource PrimaryBtn}" Click="LaunchSelected_Click" Margin="0,0,8,0"/>
