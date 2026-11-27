@@ -43,6 +43,16 @@ public static class ProcessTuner
 
     public static (int Width, int Height) ScreenSize() => (GetSystemMetrics(0), GetSystemMetrics(1));
 
+    [DllImport("user32.dll")]
+    static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect { public int Left, Top, Right, Bottom; }
+
+    // Actual size, which can be larger than what was asked for: Roblox enforces a minimum window size.
+    public static (int Width, int Height) SizeOf(IntPtr hwnd) =>
+        GetWindowRect(hwnd, out var r) ? (r.Right - r.Left, r.Bottom - r.Top) : (0, 0);
+
     public static void Place(IntPtr hwnd, int x, int y, int w, int h)
     {
         if (IsIconic(hwnd)) ShowWindow(hwnd, SwRestore);

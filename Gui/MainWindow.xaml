@@ -113,13 +113,7 @@
             <TextBlock Text="×" Foreground="{StaticResource MutedBrush}" Margin="6,0,6,0" VerticalAlignment="Center"/>
             <TextBox x:Name="TileHBox" Width="48" Padding="6,4"/>
           </StackPanel>
-          <Button Content="Tile now" Style="{StaticResource Btn}" Click="TileNow_Click" Padding="12,5" Margin="0,0,20,8"/>
-          <StackPanel Orientation="Horizontal" Margin="0,0,8,8" VerticalAlignment="Center">
-            <TextBlock Text="FPS cap" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-            <TextBox x:Name="FpsBox" Width="44" Padding="6,4"/>
-          </StackPanel>
-          <Button Content="Write FPS cap" Style="{StaticResource Btn}" Click="WriteFps_Click" Padding="12,5" Margin="0,0,0,8"
-                  ToolTip="Writes ClientAppSettings.json next to the client; restart clients to apply"/>
+          <Button Content="Tile now" Style="{StaticResource Btn}" Click="TileNow_Click" Padding="12,5" Margin="0,0,0,8"/>
         </WrapPanel>
       </StackPanel>
     </Border>

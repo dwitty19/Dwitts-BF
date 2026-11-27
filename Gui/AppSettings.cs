@@ -21,7 +21,6 @@ public sealed class AppSettings
     public int TileW { get; set; } = 480;
     public int TileH { get; set; } = 270;
     public double MinFreeGb { get; set; } = 3;
-    public int FpsCap { get; set; } = 0;
     // account name -> "Private" | "Public"
     public Dictionary<string, string> Modes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     // account name -> RAM cap in MB (0 or missing = no cap)

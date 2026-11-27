@@ -2,7 +2,7 @@
 
 A Windows launcher that runs several Roblox clients at the same time, each signed in to a different account, with a WPF GUI to start, stop and monitor them.
 
-Version 1.0.
+Version 1.1.
 
 ## What it does
 
@@ -20,9 +20,8 @@ Version 1.0.
 | Auto-trim | Empties each client's working set every N minutes. |
 | Min free RAM | Refuses a launch when free RAM is below the threshold. |
 | Capacity readout | Free RAM, average client size, and roughly how many more clients fit. |
-| Low CPU priority | Runs clients at Below Normal priority. On by default. |
-| Shrink and tile windows | Places client windows in a grid at a size you choose. |
-| FPS cap | Writes `ClientSettings\ClientAppSettings.json` next to the client exe. |
+| Low CPU priority | Runs clients at Below Normal priority and re-applies it, because the client resets itself to Normal after loading. On by default. |
+| Tile windows | Places client windows in a non-overlapping grid. Roblox enforces a minimum window size (about 816x638 here), so the grid uses the real size. |
 | Auto-relaunch | Relaunches a dropped client with backoff (10, 20, 40, 80, then 120 s). |
 | Crash-loop limit | Gives up on an account after N failures within M minutes. |
 | Launch gating | One launch at a time, at least 5 s apart, plus a configurable stagger. |
@@ -67,8 +66,8 @@ dotnet publish RbxMulti.csproj -c Release -r win-x64 --self-contained -p:Publish
 ## Known limitations
 
 - **Private-server mode:** in testing, the second client in a private-server run closed itself about 87 s after starting. Public mode did not show this. The cause is not identified.
-- **Not verified against live Roblox clients:** the RAM cap, FPS cap, window tiling and auto-relaunch. If Roblox refuses an external change, the log says so.
-- **FPS cap:** the flag name is from memory and may be ignored by the client. Writing into `Program Files` may need the GUI run as administrator.
+- **Tested on live clients (two accounts, public servers):** RAM cap, CPU priority, window tiling and auto-relaunch all work. Clients stay near the RAM cap; windows cannot be made smaller than Roblox's minimum size.
+- **FPS cap:** removed in 1.1. Writing `DFIntTaskSchedulerTargetFps` to `ClientAppSettings.json` made no difference to client CPU on the stock build.
 - **Unverified endpoints:** the share-link resolver and the public server list parsing were written from memory of Roblox's web APIs. If Roblox changes them, expect the log to show the raw response.
 - Windows efficiency mode (EcoQoS) was tried and removed because the call is rejected on the test machine.
 

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -26,6 +27,7 @@ public partial class MainWindow : Window
     bool _busy;
     DateTime _lastLaunchEnd = DateTime.MinValue;
     DateTime _lastTrim = DateTime.Now;
+    bool _tileClampLogged;
     CancellationTokenSource _cts = new();
 
     public MainWindow()
@@ -56,7 +58,6 @@ public partial class MainWindow : Window
         AutoTileChk.IsChecked = _s.AutoTile;
         TileWBox.Text = _s.TileW.ToString();
         TileHBox.Text = _s.TileH.ToString();
-        FpsBox.Text = _s.FpsCap.ToString();
 
         LoadAccounts();
         TakeMutex();
@@ -166,7 +167,6 @@ public partial class MainWindow : Window
         _s.AutoTile = AutoTileChk.IsChecked == true;
         if (int.TryParse(TileWBox.Text.Trim(), out int tw)) _s.TileW = Math.Clamp(tw, 100, 3840);
         if (int.TryParse(TileHBox.Text.Trim(), out int th)) _s.TileH = Math.Clamp(th, 100, 2160);
-        if (int.TryParse(FpsBox.Text.Trim(), out int fps)) _s.FpsCap = Math.Clamp(fps, 0, 1000);
 
         foreach (var r in _rows)
         {
@@ -174,21 +174,6 @@ public partial class MainWindow : Window
             _s.MemoryMb[r.Name] = r.MemoryMb;
         }
         return error.Length == 0;
-    }
-
-    void WriteFps_Click(object sender, RoutedEventArgs e)
-    {
-        ReadSettings(out _);
-        if (!File.Exists(_s.ClientPath)) { Log("pick the Roblox client first"); return; }
-        try
-        {
-            string file = FpsCap.Apply(_s.ClientPath, _s.FpsCap);
-            Log(_s.FpsCap > 0 ? $"FPS cap {_s.FpsCap} written to {file}; restart clients to apply (unverified on this build)"
-                              : $"FPS cap removed from {file}; restart clients");
-            _s.Save();
-        }
-        catch (UnauthorizedAccessException) { Log("FPS cap: no write access to the Roblox folder (it is under Program Files); run RbxMultiGui as administrator once"); }
-        catch (Exception ex) { Log("FPS cap failed: " + ex.Message); }
     }
 
     // ---- launching -----------------------------------------------------------
@@ -404,16 +389,37 @@ public partial class MainWindow : Window
     {
         var (sw, sh) = ProcessTuner.ScreenSize();
         int w = _s.TileW, h = _s.TileH;
-        int cols = Math.Max(1, sw / w), rowsFit = Math.Max(1, sh / h);
-        int slot = 0, placed = 0;
+        var windows = new List<(AccountRow Row, IntPtr Hwnd)>();
         foreach (var r in _rows.Where(r => r.IsRunning && r.Process != null))
         {
             var hwnd = ProcessTuner.WindowOf(r.Process!);
-            if (hwnd == IntPtr.Zero) { slot++; continue; }
-            int s = slot % (cols * rowsFit);
-            try { ProcessTuner.Place(hwnd, (s % cols) * w, (s / cols) * h, w, h); r.Tiled = true; placed++; }
-            catch (Exception ex) { Log($"[{r.Name}] could not move window: {ex.Message}"); r.Tiled = true; }
-            slot++;
+            if (hwnd != IntPtr.Zero) windows.Add((r, hwnd));
+        }
+
+        // Roblox clamps windows to a minimum size, so ask once, measure, and lay the grid out on the real size.
+        int cellW = w, cellH = h;
+        foreach (var (r, hwnd) in windows)
+        {
+            try { ProcessTuner.Place(hwnd, 0, 0, w, h); }
+            catch (Exception ex) { Log($"[{r.Name}] could not move window: {ex.Message}"); r.Tiled = true; continue; }
+            var (aw, ah) = ProcessTuner.SizeOf(hwnd);
+            cellW = Math.Max(cellW, aw);
+            cellH = Math.Max(cellH, ah);
+        }
+        if ((cellW > w || cellH > h) && !_tileClampLogged)
+        {
+            _tileClampLogged = true;
+            Log($"Roblox enforces a minimum window size; tiling at {cellW}x{cellH} instead of {w}x{h}");
+        }
+
+        int cols = Math.Max(1, sw / cellW), rowsFit = Math.Max(1, sh / cellH);
+        int slot = 0, placed = 0;
+        foreach (var (r, hwnd) in windows)
+        {
+            int s = slot++ % (cols * rowsFit);
+            try { ProcessTuner.Place(hwnd, (s % cols) * cellW, (s / cols) * cellH, cellW, cellH); placed++; }
+            catch (Exception ex) { Log($"[{r.Name}] could not move window: {ex.Message}"); }
+            r.Tiled = true;
         }
         return placed;
     }
@@ -452,6 +458,13 @@ public partial class MainWindow : Window
             r.Refresh();
             if (before == "Running" && r.Status != "Running")
                 Log($"[{r.Name}] {r.Status.ToLowerInvariant()}: {r.Detail}");
+
+            // The client resets its own priority to Normal after it finishes loading, so keep re-applying ours.
+            if (_s.LowPriority && r.IsRunning && r.Process is { } pr)
+            {
+                try { if (pr.PriorityClass != ProcessPriorityClass.BelowNormal) pr.PriorityClass = ProcessPriorityClass.BelowNormal; }
+                catch (Exception) { /* exiting, or access denied */ }
+            }
 
             if (_s.AutoRelaunch && r.WantRunning && !r.Relaunching && !r.IsRunning && _ownsMutex
                 && r.Status is "Exited" or "Closed early" or "Failed")
